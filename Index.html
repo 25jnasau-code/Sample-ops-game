@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sample Ops: The Battle for Reliable Data</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+  margin: 0;
+  padding: 20px;
+}
+
+.game {
+  max-width: 900px;
+  margin: auto;
+}
+
+h1 {
+  text-align: center;
+  color: #62d9ff;
+}
+
+.subtitle {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.stats {
+  display: flex;
+  justify-content: space-around;
+  background: #1d2940;
+  padding: 15px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+
+.stat {
+  text-align: center;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.space {
+  min-height: 70px;
+  background: #273651;
+  border-radius: 10px;
+  padding: 8px;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+}
+
+.current {
+  outline: 4px solid #62d9ff;
+}
+
+.start {
+  background: #26734d;
+}
+
+.finish {
+  background: #7650a8;
+}
+
+.question {
+  background: #1d2940;
+  padding: 25px;
+  border-radius: 15px;
+  margin-top: 15px;
+}
+
+button {
+  background: #62d9ff;
+  color: #07111f;
+  border: none;
+  padding: 12px 18px;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 6px;
+}
+
+button:hover {
+  transform: scale(1.03);
+}
+
+.answer {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: #33415c;
+  color: white;
+}
+
+#message {
+  margin-top: 15px;
+  font-weight: bold;
+  min-height: 25px;
+}
+
+.vocab {
+  background: #172238;
+  padding: 20px;
+  border-radius: 12px;
+  margin-top: 20px;
+}
+
+.vocab span {
+  display: inline-block;
+  background: #273651;
+  padding: 7px;
+  margin: 4px;
+  border-radius: 6px;
+}
+
+#timer {
+  color: #ffdc73;
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+<h1>📊 SAMPLE OPS</h1>
+
+<p class="subtitle">
+The Battle for Reliable Data
+</p>
+
+<div class="stats">
+
+<div class="stat">
+<strong>Reliability Points</strong>
+<br>
+<span id="points">0</span>
+</div>
+
+<div class="stat">
+<strong>Lives</strong>
+<br>
+<span id="lives">3</span>
+</div>
+
+<div class="stat">
+<strong>Position</strong>
+<br>
+<span id="position">1</span>/20
+</div>
+
+<div class="stat">
+<strong>Time</strong>
+<br>
+<span id="timer">20:00</span>
+</div>
+
+</div>
+
+<div class="board" id="board"></div>
+
+<div class="question">
+
+<h2 id="questionTitle">Mission Start</h2>
+
+<p id="questionText">
+Click START to begin your mission.
+</p>
+
+<div id="answers"></div>
+
+<p id="message"></p>
+
+<button id="startButton" onclick="startGame()">START GAME</button>
+
+</div>
+
+<div class="vocab">
+
+<h2>Required Vocabulary</h2>
+
+<span>Population</span>
+<span>Sample</span>
+<span>Census</span>
+<span>Simple Random Sampling</span>
+<span>Bias</span>
+<span>Sample Size</span>
+<span>Inference</span>
+<span>Sampling Variability</span>
+
+</div>
+
+</div>
+
+<script>
+
+let position = 0;
+let points = 0;
+let lives = 3;
+let started = false;
+let timerSeconds = 1200;
+
+const questions = [
+
+{
+q:"What is a population?",
+a:[
+"The entire group we want information about",
+"A small group selected from a population",
+"A graph",
+"A single person"
+],
+correct:0,
+explain:"A population is the entire group we want to learn about."
+},
+
+{
+q:"What is a sample?",
+a:[
+"The entire population",
+"A smaller group selected from the population",
+"A census",
+"A type of graph"
+],
+correct:1,
+explain:"A sample is a smaller group selected from the population."
+},
+
+{
+q:"Which method gives every member of the population an equal chance of being selected?",
+a:[
+"Convenience sampling",
+"Simple random sampling",
+"Biased sampling",
+"Guessing"
+],
+correct:1,
+explain:"Simple random sampling gives every member an equal chance of selection."
+},
+
+{
+q:"A school asks only students in the basketball team about school sport. What problem could this cause?",
+a:[
+"Bias",
+"Random sampling",
+"A census",
+"Perfect data"
+],
+correct:0,
+explain:"The basketball team may have different opinions from the wider school, causing bias."
+},
+
+{
+q:"Why can a larger sample size be useful?",
+a:[
+"It always guarantees the answer is correct",
+"It can reduce the effect of sampling variability",
+"It creates bias",
+"It removes the population"
+],
+correct:1,
+explain:"Larger samples can reduce the effect of sampling variability."
+},
+
+{
+q:"What is sampling variability?",
+a:[
+"The fact that different samples can produce different results",
+"A mistake in spelling",
+"The population becoming smaller",
+"A type of census"
+],
+correct:0,
+explain:"Different random samples can give slightly different results."
+},
+
+{
+q:"What is an inference?",
+a:[
+"A conclusion about a population based on sample information",
+"A random number",
+"A question",
+"A population list"
+],
+correct:0,
+explain:"An inference uses sample information to make a conclusion about the population."
+},
+
+{
+q:"A census collects information from...",
+a:[
+"Only 10 people",
+"A randomly chosen sample",
+"Every member of the population",
+"Only volunteers"
+],
+correct:2,
+explain:"A census attempts to collect information from every member of the population."
+},
+
+{
+q:"Which sample is most likely to be biased?",
+a:[
+"Randomly selecting students from the whole school",
+"Asking only your closest friends",
+"Using a random number generator",
+"Selecting names from the entire school roll"
+],
+correct:1,
+explain:"Only asking your friends may not represent the whole school."
+},
+
+{
+q:"A researcher wants to know what all students at a school think. The population is...",
+a:[
+"The students who answer",
+"All students at the school",
+"The researcher",
+"One class"
+],
+correct:1,
+explain:"The population is the entire group the researcher wants to learn about."
+},
+
+{
+q:"If two good random samples give slightly different percentages, this is an example of...",
+a:[
+"Sampling variability",
+"Bias",
+"A census",
+"Population change"
+],
+correct:0,
+explain:"Random samples naturally vary from one sample to another."
+},
+
+{
+q:"Which would usually improve the representativeness of a sample?",
+a:[
+"Choosing only people you know",
+"Using a suitable random sampling method",
+"Only asking volunteers",
+"Choosing the easiest people to contact"
+],
+correct:1,
+explain:"A suitable random sampling method helps reduce selection bias."
+}
+
+];
+
+function createBoard(){
+
+const board=document.getElementById("board");
+
+for(let i=0;i<20;i++){
+
+const div=document.createElement("div");
+
+div.className="space";
+
+if(i===0){
+div.classList.add("start");
+div.innerText="START";
+}
+else if(i===19){
+div.classList.add("finish");
+div.innerText="FINISH";
+}
+else if(i%4===0){
+div.innerText="⚠️ EVENT";
+}
+else if(i%3===0){
+div.innerText="❓ QUESTION";
+}
+else{
+div.innerText="DATA ZONE";
+}
+
+board.appendChild(div);
+
+}
+
+}
+
+function updateBoard(){
+
+document.querySelectorAll(".space").forEach((space,index)=>{
+
+space.classList.remove("current");
+
+if(index===position){
+space.classList.add("current");
+}
+
+});
+
+document.getElementById("position").innerText=position+1;
+document.getElementById("points").innerText=points;
+document.getElementById("lives").innerText=lives;
+
+}
+
+function startGame(){
+
+if(started) return;
+
+started=true;
+
+document.getElementById("startButton").style.display="none";
+
+showQuestion();
+
+}
+
+function showQuestion(){
+
+const question=
+questions[Math.floor(Math.random()*questions.length)];
+
+document.getElementById("questionTitle").innerText="Mission Question";
+
+document.getElementById("questionText").innerText=question.q;
+
+const answers=document.getElementById("answers");
+
+answers.innerHTML="";
+
+question.a.forEach((answer,index)=>{
+
+const button=document.createElement("button");
+
+button.className="answer";
+
+button.innerText=answer;
+
+button.onclick=()=>checkAnswer(index,question);
+
+answers.appendChild(button);
+
+});
+
+document.getElementById("message").innerText="";
+
+}
+
+function checkAnswer(index,question){
+
+const buttons=document.querySelectorAll(".answer");
+
+buttons.forEach(button=>button.disabled=true);
+
+if(index===question.correct){
+
+points+=10;
+
+position++;
+
+document.getElementById("message").innerText=
+"✅ Correct! +10 Reliability Points. "+question.explain;
+
+}else{
+
+lives--;
+
+document.getElementById("message").innerText=
+"❌ Not quite. "+question.explain;
+
+}
+
+updateBoard();
+
+if(lives<=0){
+
+endGame(false);
+
+return;
+
+}
+
+if(position>=19){
+
+endGame(true);
+
+return;
+
+}
+
+setTimeout(showQuestion,1800);
+
+}
+
+function endGame(won){
+
+const title=document.getElementById("questionTitle");
+
+const text=document.getElementById("questionText");
+
+const answers=document.getElementById("answers");
+
+answers.innerHTML="";
+
+if(won){
+
+title.innerText="🏆 MISSION COMPLETE!";
+
+text.innerText=
+"You reached the finish with "+points+
+" Reliability Points. Your statistical investigation is complete!";
+
+}else{
+
+title.innerText="MISSION FAILED";
+
+text.innerText=
+"You ran out of lives. Try again and improve your sampling decisions.";
+
+}
+
+document.getElementById("message").innerText=
+"Refresh the page to play again.";
+
+}
+
+function countdown(){
+
+if(!started) return;
+
+if(timerSeconds<=0){
+
+endGame(false);
+
+return;
+
+}
+
+timerSeconds--;
+
+let minutes=Math.floor(timerSeconds/60);
+
+let seconds=timerSeconds%60;
+
+document.getElementById("timer").innerText=
+minutes+":"+(seconds<10?"0":"")+seconds;
+
+}
+
+createBoard();
+
+updateBoard();
+
+setInterval(countdown,1000);
+
+</script>
+
+</body>
+</html>
